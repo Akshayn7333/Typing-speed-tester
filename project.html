@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Typing Speed Test — Project</title>
+  <style>
+    :root{--bg:#002b36;--card:#073642;--muted:#93a1a1;--accent:#b58900;--success:#859900;--danger:#dc322f}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;background:linear-gradient(180deg,#002b36 0%, #073642 100%);color:#e6eef8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+    .card{width:100%;max-width:980px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:22px;box-shadow:0 8px 30px rgba(2,6,23,0.7)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{font-size:20px;margin:0}
+    .controls{display:flex;gap:8px;align-items:center}
+    select, button{background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit;padding:8px 10px;border-radius:8px;font-size:14px}
+    button.primary{background:linear-gradient(90deg,var(--accent),#4f46e5);border:none;padding:10px 14px;color:white;font-weight:600}
+    main{display:grid;grid-template-columns:1fr 280px;gap:18px;margin-top:18px}
+    .test-area{background:rgba(255,255,255,0.02);padding:14px;border-radius:10px;min-height:220px}
+    .text-display{line-height:1.7;font-size:18px;color:var(--muted);user-select:none}
+    .text-display span.correct{color:#b7f5c7}
+    .text-display span.incorrect{color:var(--danger);text-decoration:underline wavy}
+    .text-display span.current{background:rgba(124,58,237,0.2);padding:0 4px;border-radius:4px;color:#fff}
+    .hidden-input{opacity:0;position:absolute;left:-9999px}
+    .stats{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);padding:12px;border-radius:10px}
+    .stat-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,0.02)}
+    .stat-row:last-child{border-bottom:none}
+    .big{font-size:20px;font-weight:700}
+    .history{margin-top:12px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:6px 6px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.02)}
+    .footer{margin-top:14px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}
+    @media(max-width:880px){main{grid-template-columns:1fr;}.card{padding:16px}}
+  </style>
+</head>
+<body>
+  <div class="card" role="application">
+    <header>
+      <div>
+        <h1>Typing Speed Test — Accurate WPM &amp; Accuracy</h1>
+        <div style="color:var(--muted);font-size:13px">Press <strong>Start</strong> then type in the box (Backspace allowed). Test uses standard WPM formula (5 chars = 1 word).</div>
+      </div>
+
+      <div class="controls" aria-hidden="false">
+        <label for="mode" style="font-size:13px;color:var(--muted)">Mode</label>
+        <select id="mode" aria-label="Test duration">
+          <option value="15">15s</option>
+          <option value="30">30s</option>
+          <option value="60" selected>60s</option>
+          <option value="120">120s</option>
+        </select>
+        <select id="text-set" aria-label="Text set">
+          <option value="random" selected>Random passages</option>
+          <option value="quotes">Famous quotes</option>
+          <option value="programming">Programming sample</option>
+          <option value="custom">Custom (paste your text)</option>
+        </select>
+        <button id="startBtn" class="primary">Start</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <main>
+      <section>
+        <div class="test-area" id="testArea">
+          <div id="textDisplay" class="text-display" tabindex="0" aria-label="Text to type"></div>
+          <!-- Visible textarea for accessibility and mobile typing -->
+          <textarea id="inputBox" rows="4" style="width:100%;margin-top:12px;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.05);background:transparent;color:inherit;resize:vertical" placeholder="Click Start, then focus here and type..." aria-label="Typing input"></textarea>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+          <button id="shareBtn">Copy Results</button>
+          <button id="changeTextBtn">New passage</button>
+          <button id="saveBtn">Save result</button>
+        </div>
+
+        <div class="footer">
+          <div>Made by Akshay — Tip: don't paste. The test measures actual typing.</div>
+          <div id="timerDisplay">Time left: <strong id="timeLeft">60</strong>s</div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="stats">
+          <div class="stat-row"><div>WPM</div><div class="big" id="wpm">0</div></div>
+          <div class="stat-row"><div>CPM</div><div class="big" id="cpm">0</div></div>
+          <div class="stat-row"><div>Accuracy</div><div class="big" id="accuracy">100%</div></div>
+          <div class="stat-row"><div>Correct chars</div><div id="correctChars">0</div></div>
+          <div class="stat-row"><div>Incorrect chars</div><div id="incorrectChars">0</div></div>
+          <div class="stat-row"><div>Keystrokes</div><div id="keystrokes">0</div></div>
+        </div>
+
+        <div class="history">
+          <h3 style="margin:8px 0 6px 0">History</h3>
+          <table aria-label="Result history">
+            <thead><tr><th>Date</th><th>WPM</th><th>Acc</th><th>Time</th></tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+  // --- Data sets ---
+  const TEXTS = {
+    random: [
+      "Typing tests are a quick way to measure how efficiently someone can convert thoughts into text. Practice regularly to improve.",
+      "Fast and accurate typing requires rhythm and familiarity with the keyboard layout. Focus on accuracy first then speed.",
+      "Small daily practice sessions of twenty minutes can lead to big improvements over time — consistency beats intensity."],
+    quotes: [
+      "The only limit to our realization of tomorrow is our doubts of today. — Franklin D. Roosevelt",
+      "Simplicity is the ultimate sophistication. — Leonardo da Vinci",
+      "If you want to go fast, go alone. If you want to go far, go together. — African proverb"
+    ],
+    programming: [
+      "for (let i = 0; i < n; i++) { console.log(i); } // simple loop sample to type",
+      "def quicksort(arr):\n    if len(arr) <= 1: return arr\n    pivot = arr[len(arr)//2]\n    left = [x for x in arr if x < pivot]\n    return quicksort(left) + [pivot] + quicksort([x for x in arr if x > pivot])"
+    ]
+  };
+
+  // --- State ---
+  let duration = 60;
+  let timer = null;
+  let timeLeft = duration;
+  let started = false;
+  let currentText = '';
+  let charSpans = [];
+  let position = 0;
+  let correctChars = 0;
+  let incorrectChars = 0;
+  let keystrokes = 0;
+  let startTime = null;
+
+  // --- Elements ---
+  const mode = document.getElementById('mode');
+  const textSet = document.getElementById('text-set');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const textDisplay = document.getElementById('textDisplay');
+  const inputBox = document.getElementById('inputBox');
+  const timeLeftEl = document.getElementById('timeLeft');
+  const wpmEl = document.getElementById('wpm');
+  const cpmEl = document.getElementById('cpm');
+  const accuracyEl = document.getElementById('accuracy');
+  const correctCharsEl = document.getElementById('correctChars');
+  const incorrectCharsEl = document.getElementById('incorrectChars');
+  const keystrokesEl = document.getElementById('keystrokes');
+  const historyBody = document.getElementById('historyBody');
+  const changeTextBtn = document.getElementById('changeTextBtn');
+  const shareBtn = document.getElementById('shareBtn');
+  const saveBtn = document.getElementById('saveBtn');
+
+  // --- Helpers ---
+  function pickText(setName){
+    if(setName === 'custom'){
+      const custom = prompt('Paste your custom text (short passage recommended, under 800 chars):');
+      return custom ? custom.slice(0,1200) : pickText('random');
+    }
+    const arr = TEXTS[setName] || TEXTS.random;
+    return arr[Math.floor(Math.random()*arr.length)];
+  }
+
+  function renderText(str){
+    currentText = str.trim();
+    textDisplay.innerHTML = '';
+    charSpans = [];
+    for(let i=0;i<currentText.length;i++){
+      const sp = document.createElement('span');
+      sp.textContent = currentText[i];
+      sp.dataset.index = i;
+      textDisplay.appendChild(sp);
+      charSpans.push(sp);
+    }
+    position = 0;
+    highlightPosition();
+  }
+
+  function highlightPosition(){
+    charSpans.forEach((sp, i)=>{
+      sp.classList.remove('current','correct','incorrect');
+      if(i < position){
+        // already typed: classes applied elsewhere
+      }
+    });
+    if(charSpans[position]) charSpans[position].classList.add('current');
+  }
+
+  function startTest(){
+    if(started) return;
+    duration = parseInt(mode.value,10) || 60;
+    timeLeft = duration;
+    timeLeftEl.textContent = timeLeft;
+    started = true;
+    correctChars = 0; incorrectChars = 0; keystrokes = 0;
+    startTime = Date.now();
+    inputBox.value = '';
+    inputBox.focus();
+    // start timer
+    timer = setInterval(()=>{
+      timeLeft -= 1;
+      timeLeftEl.textContent = timeLeft;
+      updateStats();
+      if(timeLeft <= 0) endTest();
+    },1000);
+  }
+
+  function endTest(){
+    clearInterval(timer);
+    started = false;
+    updateStats(true);
+    // show result overlay? for now results in side panel and saved optionally
+    saveResultToHistory();
+  }
+
+  function resetTest(){
+    clearInterval(timer);
+    started = false;
+    timeLeft = parseInt(mode.value,10) || 60;
+    timeLeftEl.textContent = timeLeft;
+    position = 0; correctChars = 0; incorrectChars = 0; keystrokes = 0; startTime = null;
+    inputBox.value = '';
+    wpmEl.textContent = '0'; cpmEl.textContent = '0'; accuracyEl.textContent = '100%';
+    correctCharsEl.textContent = '0'; incorrectCharsEl.textContent = '0'; keystrokesEl.textContent = '0';
+    highlightPosition();
+  }
+
+  function updateStats(final=false){
+    const elapsed = (Date.now() - (startTime || Date.now()))/1000;
+    const minutes = Math.max(elapsed/60, (duration - timeLeft)/60 || 1/60);
+    // WPM = (correct chars / 5) / minutes
+    const wpm = Math.round((correctChars/5) / Math.max(((duration - timeLeft)/60), ( (elapsed>0)? elapsed/60 : 1/60 )) ) || 0;
+    const cpm = Math.round((correctChars) / Math.max(((duration - timeLeft)/60), ((elapsed>0)? elapsed/60 : 1/60)) ) || 0;
+    const accuracy = keystrokes === 0 ? 100 : Math.max(0, Math.round((correctChars / keystrokes) * 100));
+    wpmEl.textContent = wpm;
+    cpmEl.textContent = cpm;
+    accuracyEl.textContent = accuracy + '%';
+    correctCharsEl.textContent = correctChars;
+    incorrectCharsEl.textContent = incorrectChars;
+    keystrokesEl.textContent = keystrokes;
+
+    if(final){
+      // final adjustments: compute final WPM using test duration
+      const usedMinutes = duration/60;
+      const finalWPM = Math.round((correctChars/5) / usedMinutes) || 0;
+      wpmEl.textContent = finalWPM;
+      cpmEl.textContent = Math.round((correctChars)/usedMinutes) || 0;
+    }
+  }
+
+  function handleInput(e){
+    if(!started) return;
+    const value = inputBox.value;
+    // enforce no paste: if pasting occurred, reject and strip
+    // (we can detect large sudden increases)
+    if(e.inputType === 'insertFromPaste'){
+      // remove pasted content
+      inputBox.value = value.slice(0, position);
+      return;
+    }
+
+    keystrokes = value.length + incorrectChars + correctChars - 0; // simpler: track separately
+    // We'll compute by comparing typed value to currentText up to typed length
+    const typed = value;
+    // Reset counts and re-evaluate
+    correctChars = 0; incorrectChars = 0;
+    for(let i=0;i<typed.length;i++){
+      const ch = typed[i];
+      const target = currentText[i] || '';
+      const sp = charSpans[i];
+      if(!sp) continue;
+      if(ch === target){
+        sp.classList.add('correct');
+        sp.classList.remove('incorrect');
+        correctChars++;
+      } else {
+        sp.classList.add('incorrect');
+        sp.classList.remove('correct');
+        incorrectChars++;
+      }
+    }
+    // Clear styling for chars beyond typed length
+    for(let j=typed.length;j<charSpans.length;j++){
+      charSpans[j].classList.remove('correct','incorrect');
+    }
+    position = typed.length;
+    highlightPosition();
+    // keystrokes is total typed length (counts backspaces as removal) + mistakes
+    keystrokes = typed.length + (incorrectChars);
+    updateStats();
+  }
+
+  // Prevent paste by blocking Ctrl+V/Cmd+V in the input
+  inputBox.addEventListener('paste', (ev)=>{
+    ev.preventDefault();
+    alert('Pasting is disabled for a fair test');
+  });
+
+  // Attach input handler
+  inputBox.addEventListener('input', handleInput);
+
+  // Start / Reset buttons
+  startBtn.addEventListener('click', ()=>{
+    if(!started){
+      // pick a text if not present
+      if(!currentText || currentText.length < 5) renderText(pickText(textSet.value));
+      startTest();
+    } else {
+      endTest();
+    }
+  });
+  resetBtn.addEventListener('click', ()=>{
+    resetTest();
+  });
+
+  changeTextBtn.addEventListener('click', ()=>{
+    renderText(pickText(textSet.value));
+    resetTest();
+  });
+
+  // Copy result summary
+  shareBtn.addEventListener('click', ()=>{
+    const text = `WPM: ${wpmEl.textContent} — Accuracy: ${accuracyEl.textContent} — Time: ${mode.value}s`;
+    navigator.clipboard.writeText(text).then(()=>{
+      alert('Results copied to clipboard');
+    }).catch(()=>{alert('Could not copy — try manually selecting the text.')});
+  });
+
+  // Save result into localStorage history only when test finished or by save button
+  function saveResultToHistory(){
+    const entry = {date:new Date().toLocaleString(), wpm: wpmEl.textContent, acc: accuracyEl.textContent, time: mode.value};
+    const hist = JSON.parse(localStorage.getItem('typing_hist')||'[]');
+    hist.unshift(entry);
+    localStorage.setItem('typing_hist', JSON.stringify(hist.slice(0,20)));
+    renderHistory();
+  }
+  saveBtn.addEventListener('click', saveResultToHistory);
+
+  function renderHistory(){
+    const hist = JSON.parse(localStorage.getItem('typing_hist')||'[]');
+    historyBody.innerHTML = '';
+    for(const e of hist){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${e.date}</td><td>${e.wpm}</td><td>${e.acc}</td><td>${e.time}s</td>`;
+      historyBody.appendChild(tr);
+    }
+  }
+
+  // Initialize page
+  renderText(pickText('random'));
+  renderHistory();
+  timeLeftEl.textContent = duration;
+
+  // Accessibility: press Enter on textDisplay focuses input
+  textDisplay.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter'){ inputBox.focus(); }
+  });
+
+  // Mobile: when input gets focus, start if not started
+  inputBox.addEventListener('focus', ()=>{
+    // optional auto-start
+  });
+
+  // Prevent tab from leaving the input during test
+  inputBox.addEventListener('keydown', (e)=>{
+    if(started && e.key === 'Tab') e.preventDefault();
+  });
+  </script>
+</body>
+</html>
+
